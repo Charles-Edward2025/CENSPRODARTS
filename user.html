@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELITE DARTS | Player View</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{background:radial-gradient(circle at 10% 20%,#0a0f1e,#03060c);font-family:'Inter',sans-serif;color:#edf2f8;min-height:100vh;padding:16px}
+        .header{background:rgba(18,25,45,0.65);backdrop-filter:blur(12px);border-radius:28px;padding:16px 24px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(76,175,80,0.25)}
+        .logo{display:flex;align-items:center;gap:12px}
+        .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,#00d4ff,#7c3aed);border-radius:12px;display:flex;align-items:center;justify-content:center}
+        .logo h1{font-size:1.3rem;font-weight:700;background:linear-gradient(135deg,#fff,#00d4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+        .nav-bar{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+        .nav-btn{padding:10px 20px;border-radius:40px;font-size:0.8rem;font-weight:600;cursor:pointer;background:rgba(255,255,255,0.1);border:none;color:white}
+        .nav-btn.active{background:linear-gradient(135deg,#00d4ff,#7c3aed);color:white}
+        .pane{display:none}
+        .pane.active{display:block}
+        .card{background:rgba(255,255,255,0.05);backdrop-filter:blur(10px);border-radius:24px;padding:20px;margin-bottom:20px;border:1px solid rgba(255,255,255,0.08)}
+        .card-title{font-size:1rem;font-weight:600;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.1)}
+        .stats-container{overflow-x:auto;width:100%}
+        .data-table{width:100%;border-collapse:collapse;font-size:0.7rem}
+        .data-table th,.data-table td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.05)}
+        .data-table th{color:#00d4ff;font-weight:700;background:#0a0f1e;position:sticky;top:0}
+        .data-table td{color:#edf2f8}
+        .round-container{margin-bottom:24px}
+        .round-title{background:rgba(0,212,255,0.2);padding:8px 16px;border-radius:30px;display:inline-block;margin-bottom:12px;font-weight:bold;font-size:0.9rem}
+        .fixture-item{background:rgba(255,255,255,0.05);border-radius:16px;padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+        .forfeit-badge{background:#ff9800;color:black;padding:2px 8px;border-radius:20px;font-size:0.7rem}
+        .completed-badge{background:#4caf50;color:white;padding:2px 8px;border-radius:20px;font-size:0.7rem}
+        .pending-badge{background:#666;color:white;padding:2px 8px;border-radius:20px;font-size:0.7rem}
+        button{background:linear-gradient(95deg,#2e7d32,#4caf50);border:none;border-radius:40px;padding:10px 20px;font-weight:600;color:white;cursor:pointer;font-size:0.8rem}
+        .filter-btn{background:rgba(255,255,255,0.1);border:none;border-radius:30px;padding:6px 14px;font-size:0.7rem;cursor:pointer;color:white;margin:4px}
+        .filter-btn.active{background:#00d4ff;color:black}
+        .tournament-select{background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:10px 14px;color:white;font-size:0.9rem;margin-bottom:16px;width:100%;max-width:400px}
+        .refresh-info{font-size:0.7rem;color:rgba(255,255,255,0.5);margin-left:12px}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo"><div class="logo-icon"><i class="fas fa-bullseye"></i></div><h1>ELITE DARTS</h1></div>
+        <div>
+            <span style="font-size:0.8rem;color:#888;">PLAYER VIEW</span>
+            <button onclick="loadLatestData()" style="margin-left:12px;"><i class="fas fa-sync-alt"></i> Refresh</button>
+            <span class="refresh-info" id="lastRefresh"></span>
+        </div>
+    </div>
+    
+    <select class="tournament-select" id="tournamentSelect" onchange="loadSelectedTournament()">
+        <option value="">-- Select Tournament --</option>
+    </select>
+    
+    <div class="nav-bar">
+        <button class="nav-btn active" onclick="showPane('masterdraw')">📋 Masterdraw</button>
+        <button class="nav-btn" onclick="showPane('standings')">🏆 Standings</button>
+        <button class="nav-btn" onclick="showPane('stats')">📊 Player Stats</button>
+    </div>
+    
+    <div id="masterdrawPane" class="pane active">
+        <div class="card"><div class="card-title">📋 Masterdraw - All Fixtures</div><div id="fixturesView"></div></div>
+    </div>
+    <div id="standingsPane" class="pane">
+        <div class="card"><div class="card-title">🏆 Team Standings</div><div id="standingsView"></div></div>
+    </div>
+    <div id="statsPane" class="pane">
+        <div class="card"><div class="card-title">📊 Player Statistics</div><div id="statsFilters"></div><div id="playerStatsView"></div></div>
+    </div>
+    
+    <div style="text-align:center;padding:20px;color:#555;font-size:0.7rem;">Elite Darts Player View • Read Only • Auto-refreshes every 60s</div>
+
+<script>
+const supabaseUrl='https://fykxvyfkidsjoocihejf.supabase.co';
+const supabaseAnonKey='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5a3h2eWZraWRzam9vY2loZWpmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk0NzcyNjIsImV4cCI6MjA5NTA1MzI2Mn0.aTgUh_Llca-085hTQEi7z0iOmLhnbUh7BcHARnlhjak';
+const supabaseClient=window.supabase.createClient(supabaseUrl,supabaseAnonKey);
+let currentData=null, currentStatFilter="overall";
+
+function showPane(p){
+    document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));
+    document.getElementById(p+'Pane').classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(x=>x.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+async function loadTournamentList(){
+    let{data,error}=await supabaseClient.from('tournaments').select('id,name,created_at');
+    if(error){console.error(error);return;}
+    let s=document.getElementById('tournamentSelect');
+    s.innerHTML='<option value="">-- Select Tournament --</option>'+data.map(t=>`<option value="${t.id}">${t.name} (${new Date(t.created_at).toLocaleDateString()})</option>`).join('');
+}
+
+async function loadLatestData(){
+    let tid=document.getElementById('tournamentSelect').value;
+    if(!tid){alert("Select a tournament first");return;}
+    let{data,error}=await supabaseClient.from('tournaments').select('data').eq('id',tid).single();
+    if(error){alert("Error loading");return;}
+    currentData=data.data;
+    document.getElementById('lastRefresh').innerText='Last updated: '+new Date().toLocaleTimeString();
+    renderAll();
+}
+
+function loadSelectedTournament(){loadLatestData();}
+
+function renderAll(){
+    if(!currentData)return;
+    renderFixtures();
+    renderStandings();
+    renderPlayerStats();
+}
+
+function renderFixtures(){
+    let c=document.getElementById('fixturesView');
+    if(!currentData.fixtures||currentData.fixtures.length===0){c.innerHTML='<div class="card">No fixtures yet</div>';return;}
+    let br={};
+    currentData.fixtures.forEach(f=>{if(!br[f.round])br[f.round]=[];br[f.round].push(f);});
+    let h='';
+    for(let r in br){
+        h+=`<div class="round-container"><div class="round-title">Round ${r}</div>`;
+        br[r].forEach(f=>{
+            let a=currentData.teams.find(t=>t.id===f.teamAId)||{name:'BYE'},b=f.teamBId?(currentData.teams.find(t=>t.id===f.teamBId)||{name:'?'}):{name:'BYE'};
+            let badge=f.isBye?'<span class="forfeit-badge">BYE</span>':f.status==='completed'?'<span class="completed-badge">DONE</span>':'<span class="pending-badge">PENDING</span>';
+            let score='';
+            if(f.status==='completed'&&f.gamesResults){
+                let ag=f.gamesResults.filter(g=>g.winnerId===f.teamAId).length,bg=f.gamesResults.filter(g=>g.winnerId===f.teamBId).length;
+                score=` (${ag}-${bg})`;
+            }
+            h+=`<div class="fixture-item"><span><strong>${a.name}</strong> vs <strong>${b.name}</strong>${score}</span>${badge}</div>`;
+        });
+        h+='</div>';
+    }
+    c.innerHTML=h;
+}
+
+function renderStandings(){
+    let c=document.getElementById('standingsView');
+    if(!currentData.teams||currentData.teams.length===0){c.innerHTML='<div class="card">No teams</div>';return;}
+    let st={};
+    currentData.teams.forEach(t=>{st[t.id]={name:t.name,mp:0,bye:0,wins:0,losses:0,draws:0,forGames:0,againstGames:0,pts:0};});
+    currentData.fixtures?.forEach(f=>{
+        if(f.isBye){if(f.status==='completed'&&st[f.teamAId])st[f.teamAId].bye++;return;}
+        if(f.status!=='completed')return;
+        let ag=0,bg=0;
+        f.gamesResults?.forEach(g=>{if(g.status==='completed'||g.status==='forfeit'){if(g.winnerId===f.teamAId)ag++;else if(g.winnerId===f.teamBId)bg++;}});
+        if(st[f.teamAId]){st[f.teamAId].mp++;st[f.teamAId].forGames+=ag;st[f.teamAId].againstGames+=bg;if(ag>bg){st[f.teamAId].wins++;st[f.teamAId].pts+=2}else if(ag<bg)st[f.teamAId].losses++;else{st[f.teamAId].draws++;st[f.teamAId].pts+=1}}
+        if(st[f.teamBId]){st[f.teamBId].mp++;st[f.teamBId].forGames+=bg;st[f.teamBId].againstGames+=ag;if(bg>ag){st[f.teamBId].wins++;st[f.teamBId].pts+=2}else if(bg<ag)st[f.teamBId].losses++;else{st[f.teamBId].draws++;st[f.teamBId].pts+=1}}
+    });
+    let arr=Object.values(st).sort((a,b)=>b.pts-a.pts||(b.forGames-b.againstGames)-(a.forGames-a.againstGames)||b.forGames-a.forGames);
+    let h='<div class="stats-container"><table class="data-table"><thead><tr><th>#</th><th>Team</th><th>MP</th><th>Bye</th><th>W</th><th>D</th><th>L</th><th>For</th><th>Against</th><th>Diff</th><th>Pts</th></tr></thead><tbody>';
+    arr.forEach((s,i)=>{let d=s.forGames-s.againstGames;h+=`<tr><td>${i+1}</td><td><strong>${s.name}</strong></td><td>${s.mp}</td><td>${s.bye}</td><td>${s.wins}</td><td>${s.draws}</td><td>${s.losses}</td><td>${s.forGames}</td><td>${s.againstGames}</td><td>${d>=0?'+'+d:d}</td><td><strong style="color:#00d4ff">${s.pts}</strong></td></tr>`});
+    h+='</tbody></table></div>';c.innerHTML=h;
+}
+
+function renderPlayerStats(){
+    let fd=document.getElementById('statsFilters');
+    let divs=currentData.teams?[...new Set(currentData.teams.map(t=>t.division))].sort():[];
+    fd.innerHTML=`<button class="filter-btn ${currentStatFilter==='overall'?'active':''}" onclick="setFilter('overall')">Overall</button><button class="filter-btn ${currentStatFilter==='female'?'active':''}" onclick="setFilter('female')">Female</button><button class="filter-btn ${currentStatFilter==='male'?'active':''}" onclick="setFilter('male')">Male</button>${divs.map(d=>`<button class="filter-btn ${currentStatFilter==='division'+d?'active':''}" onclick="setFilter('division'+d)">Div ${d}</button>`).join('')}`;
+    applyStats();
+}
+function setFilter(f){currentStatFilter=f;renderPlayerStats();}
+function applyStats(){
+    let c=document.getElementById('playerStatsView');
+    if(!currentData.players||!currentData.playerStats){c.innerHTML='<div class="card">No stats yet</div>';return;}
+    let fp=currentData.players.filter(p=>{if(currentStatFilter==='female'&&p.gender!=='F')return false;if(currentStatFilter==='male'&&p.gender!=='M')return false;if(currentStatFilter.startsWith('division')&&p.division!==parseInt(currentStatFilter.replace('division','')))return false;return true;});
+    let psl=[];
+    for(let p of fp){
+        let s=currentData.playerStats[p.id];
+        if(!s)continue;
+        let tda=s.realDarts>0?(s.realScore/s.realDarts*3).toFixed(1):"0.0";
+        psl.push({name:s.name,team:currentData.teams.find(t=>t.id===p.teamId)?.name||"?",gp:s.mp||0,wins:s.wins||0,hundreds:s.hundreds||0,tons40:s.tons40||0,tons80:s.tons80||0,highStart:s.highStart||0,highScore:s.highScore||0,highCheck:s.highCheck||0,threeDA:parseFloat(tda)});
+    }
+    psl.sort((a,b)=>b.threeDA-a.threeDA);
+    if(psl.length===0){c.innerHTML='<div class="card">No stats</div>';return;}
+    let h='<div class="stats-container"><table class="data-table"><thead><tr><th>Player</th><th>Team</th><th>GP</th><th>W</th><th>100s</th><th>140s</th><th>180s</th><th>HStart</th><th>HScore</th><th>HCheck</th><th>3DA</th></tr></thead><tbody>';
+    psl.forEach(s=>{h+=`<tr><td><strong>${s.name}</strong></td><td>${s.team}</td><td>${s.gp}</td><td>${s.wins}</td><td>${s.hundreds}</td><td>${s.tons40}</td><td>${s.tons80}</td><td>${s.highStart||'-'}</td><td>${s.highScore||'-'}</td><td>${s.highCheck||'-'}</td><td><strong style="color:#ffd966">${s.threeDA.toFixed(1)}</strong></td></tr>`});
+    h+='</tbody></table></div>';c.innerHTML=h;
+}
+
+loadTournamentList();
+setInterval(loadLatestData,60000);
+</script>
+</body>
+</html>
